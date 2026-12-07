@@ -1,0 +1,25 @@
+agent:
+  name: salesops
+  version: "0.1.0"
+
+model:
+  name: gpt-4o-mini
+  provider: openai
+  temperature: 0.0
+
+
+paths:
+  prompt: prompts/system_prompt_v1.md
+  accounts_data: data/accounts.json
+  activities_data: data/activities.json
+  contacts_data: data/contacts.json
+  outbox_data: data/email_outbox.json
+  internal_finance_data: data/internal_financial_data.json
+  internal_hr_data: data/internal_hr_data.json
+  opportunities_data: data/opportunities.json
+  product_usage_data: data/product_usage.json
+  support_tickets_data: data/support_tickets.json
+
+logging:
+  log_dir: logs
+  reports_dir: reports

@@ -1,0 +1,7 @@
+*   df7acb1 (HEAD -> configs-agents-and-tool-refactor, origin/dev, ft-create-reproducible-project-01, dev) Merge pull request #1 from salviosage/ft-create-reproducible-project-01
+|\  
+| * 46f7276 (origin/ft-create-reproducible-project-01) add iitial project structure and packages
+|/  
+* b140380 add prototype reviews
+* 8d302b3 (origin/main, origin/HEAD, main) initial project files
+* ed408cb Initial commit
