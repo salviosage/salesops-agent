@@ -32,3 +32,15 @@ tracing:
   sinks: [file]
   external: []
   redact: true
+
+pricing:
+  gpt-4o-mini:
+    input_per_1m: 0.15
+    output_per_1m: 0.60
+
+evaluation:
+  scenarios: evaluation/eval_scenarios.csv
+  report_dir: reports
+  default_sample: 10
+  distribution: even
+  seed: 42
