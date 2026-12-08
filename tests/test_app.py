@@ -1,10 +1,10 @@
 import json
 
-from conftest import FakeChatModel
 from langchain_core.messages import AIMessage
 
 from salesops_agent.app import run_agent
 from salesops_agent.config import load_config
+from salesops_agent.llm import FakeChatModel
 
 
 def _cfg(tmp_path):
