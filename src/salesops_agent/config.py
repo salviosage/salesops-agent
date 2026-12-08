@@ -1,10 +1,12 @@
 import hashlib
+from importlib.metadata import version
 from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, ConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
+APP_VERSION = version("salesops-agent")
 
 
 class Settings(BaseModel):
@@ -13,7 +15,6 @@ class Settings(BaseModel):
 
 class AgentSettings(Settings):
     name: str
-    version: str
 
 
 class ModelSettings(Settings):
@@ -34,6 +35,14 @@ class TracingSettings(Settings):
     redact: bool = True
 
 
+class EvaluationSettings(Settings):
+    scenarios: Path
+    report_dir: Path
+    default_sample: int = 10
+    distribution: str = "even"
+    seed: int = 42
+
+
 class AppConfig(Settings):
     config_version: str
     agent: AgentSettings
@@ -42,6 +51,8 @@ class AppConfig(Settings):
     paths: dict[str, Path]
     logging: dict[str, Path]
     tracing: TracingSettings
+    pricing: dict[str, dict[str, float]] = {}
+    evaluation: EvaluationSettings
     config_hash: str = ""
 
     @property
@@ -70,6 +81,8 @@ def load_config(path: str | Path = ROOT / "config.yaml") -> AppConfig:
     cfg.paths = {k: base / v for k, v in cfg.paths.items()}
     cfg.logging = {k: base / v for k, v in cfg.logging.items()}
     cfg.tracing.trace_dir = base / cfg.tracing.trace_dir
+    cfg.evaluation.scenarios = base / cfg.evaluation.scenarios
+    cfg.evaluation.report_dir = base / cfg.evaluation.report_dir
     return cfg
 
 

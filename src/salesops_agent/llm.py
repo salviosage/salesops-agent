@@ -1,8 +1,16 @@
 import os
 
 from dotenv import load_dotenv
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 
 from salesops_agent.config import AppConfig
+
+
+class FakeChatModel(GenericFakeChatModel):
+    """Scripted model for tests and forced eval scenarios."""
+
+    def bind_tools(self, tools, **kwargs):
+        return self
 
 
 def _raise_configuration_error():
