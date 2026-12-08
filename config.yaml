@@ -1,7 +1,6 @@
 config_version: "1.0.0"
 agent:
   name: salesops
-  version: "0.1.0"
 
 model:
   name: gpt-4o-mini
