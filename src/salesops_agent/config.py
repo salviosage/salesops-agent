@@ -1,40 +1,79 @@
-import pathlib
-import pandas as pd
+import hashlib
+from pathlib import Path
+
 import yaml
+from pydantic import BaseModel, ConfigDict
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
-
-def load_config(config_path: str = "config.yaml") -> dict:
-    """
-    Load the configuration from a YAML file.
-
-    Args:
-        config_path (str): Path to the configuration YAML file.
-    """
-    with open(config_path, "r") as file:
-        return yaml.safe_load(file)
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
 
-def load_prompt(prompt_path: str) -> str:
-    """
-    Load prompts from a Markdown file.
-
-    Args:
-        prompt_path (str): Path to the prompt Markdown file.
-    """
-    with open(prompt_path, "r") as file:
-        return file.read()
+class AgentSettings(Settings):
+    name: str
+    version: str
 
 
-def resolve_paths(config: dict, config_path: str) -> dict:
-    """
-    Resolve relative paths in the configuration to absolute paths.
+class ModelSettings(Settings):
+    provider: str
+    name: str
+    temperature: float = 0.0
 
-    Args:
-        config (dict): The configuration dictionary.
-        config_path (str): Path to the configuration YAML file.
-    """
-    base_path = pathlib.Path(config_path).parent
-    config["paths"] = {k: str(base_path / v) for k, v in config["paths"].items()}
-    return config
-  
+
+class PromptSettings(Settings):
+    path: Path
+
+
+class TracingSettings(Settings):
+    enabled: bool = True
+    trace_dir: Path
+    sinks: list[str] = ["file"]
+    external: list[str] = []
+    redact: bool = True
+
+
+class AppConfig(Settings):
+    config_version: str
+    agent: AgentSettings
+    model: ModelSettings
+    prompt: PromptSettings
+    paths: dict[str, Path]
+    logging: dict[str, Path]
+    tracing: TracingSettings
+    config_hash: str = ""
+
+    @property
+    def fingerprint(self) -> str:
+        return f"{self.config_version}+{self.config_hash[:12]}"
+
+
+class Prompt(BaseModel):
+    id: str
+    version: str
+    text: str
+
+    @property
+    def ref(self) -> str:
+        return f"{self.id}@{self.version}"
+
+
+def load_config(path: str | Path = ROOT / "config.yaml") -> AppConfig:
+    path = Path(path).resolve()
+    raw = path.read_bytes()
+    cfg = AppConfig.model_validate(yaml.safe_load(raw))
+    cfg.config_hash = hashlib.sha256(raw).hexdigest()
+
+    base = path.parent
+    cfg.prompt.path = base / cfg.prompt.path
+    cfg.paths = {k: base / v for k, v in cfg.paths.items()}
+    cfg.logging = {k: base / v for k, v in cfg.logging.items()}
+    cfg.tracing.trace_dir = base / cfg.tracing.trace_dir
+    return cfg
+
+
+def load_prompt(path: str | Path) -> Prompt:
+    text = Path(path).read_text(encoding="utf-8")
+    _, header, body = text.split("---\n", 2)
+    return Prompt(**yaml.safe_load(header), text=body.strip())
