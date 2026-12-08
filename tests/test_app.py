@@ -3,7 +3,7 @@ import json
 from langchain_core.messages import AIMessage
 
 from salesops_agent.app import run_agent
-from salesops_agent.config import load_config
+from salesops_agent.config import APP_VERSION, load_config
 from salesops_agent.llm import FakeChatModel
 
 
@@ -25,6 +25,7 @@ def test_run_agent_logs_and_traces(tmp_path):
     assert run["answer"] == "Pipeline summarized."
     assert run["tools_called"] == ["summarize_pipeline"]
     assert run["prompt_version"] == "salesops_system@1.0.0"
+    assert run["app_version"] == APP_VERSION
 
     logged = json.loads((tmp_path / "logs" / "runs.jsonl").read_text().splitlines()[-1])
     assert logged["run_id"] == run["run_id"]

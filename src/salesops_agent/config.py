@@ -1,10 +1,12 @@
 import hashlib
+from importlib.metadata import version
 from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, ConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
+APP_VERSION = version("salesops-agent")
 
 
 class Settings(BaseModel):
@@ -13,7 +15,6 @@ class Settings(BaseModel):
 
 class AgentSettings(Settings):
     name: str
-    version: str
 
 
 class ModelSettings(Settings):

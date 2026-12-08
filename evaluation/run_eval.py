@@ -10,7 +10,7 @@ import pandas as pd
 from langchain_core.messages import AIMessage
 
 from salesops_agent.app import run_agent
-from salesops_agent.config import AppConfig, load_config, load_prompt
+from salesops_agent.config import APP_VERSION, AppConfig, load_config, load_prompt
 from salesops_agent.llm import FakeChatModel
 
 
@@ -87,6 +87,7 @@ def _write_report(results: list[dict], cfg: AppConfig) -> list[str]:
     by_type = df.groupby("type")["passed"].agg(passed="sum", total="count").reset_index()
     summary = {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "app_version": APP_VERSION,
         "prompt_version": load_prompt(cfg.prompt.path).ref,
         "config_version": cfg.fingerprint,
         "model": cfg.model.name,
@@ -103,7 +104,7 @@ def _write_report(results: list[dict], cfg: AppConfig) -> list[str]:
         "# Evaluation Report",
         "",
         f"- Generated: {summary['generated_at']}",
-        f"- Prompt: `{summary['prompt_version']}` | Config: `{summary['config_version']}` | Model: `{summary['model']}`",
+        f"- App: `{summary['app_version']}` | Prompt: `{summary['prompt_version']}` | Config: `{summary['config_version']}` | Model: `{summary['model']}`",
         f"- Passed: **{summary['passed']}/{summary['total']}** ({summary['pass_rate']:.0%})",
         f"- Avg latency: {summary['avg_latency_ms']} ms | Total cost: ${summary['total_cost_usd']:.4f}",
         f"- Regressions vs previous run: {', '.join(regressions) or 'none'}",

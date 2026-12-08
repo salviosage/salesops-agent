@@ -6,7 +6,7 @@ from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import AIMessage, ToolMessage
 
 from salesops_agent.agents import build_agent
-from salesops_agent.config import AppConfig, load_config, load_prompt
+from salesops_agent.config import APP_VERSION, AppConfig, load_config, load_prompt
 from salesops_agent.monitor import FileRunStore, RunStore
 
 
@@ -53,7 +53,7 @@ def run_agent(
             {"messages": [{"role": "user", "content": question}]},
             config={
                 "run_id": run_id,
-                "tags": [f"prompt:{prompt.ref}", f"config:{cfg.fingerprint}"],
+                "tags": [f"app:{APP_VERSION}", f"prompt:{prompt.ref}", f"config:{cfg.fingerprint}"],
                 "metadata": {"task_id": task_id},
                 "callbacks": [usage],
             },
@@ -76,6 +76,7 @@ def run_agent(
         "tokens": sum(u["total_tokens"] for u in usage.usage_metadata.values()),
         "cost_usd": _cost_usd(usage.usage_metadata, cfg.pricing),
         "approval": approval,
+        "app_version": APP_VERSION,
         "prompt_version": prompt.ref,
         "config_version": cfg.fingerprint,
         "error": error,
