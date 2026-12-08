@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-salesops-agent = "salesops_agent:main"
+salesops-agent = "salesops_agent.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
