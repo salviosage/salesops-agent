@@ -1,24 +1,21 @@
 import os
+
 from dotenv import load_dotenv
+
+from salesops_agent.config import AppConfig
 
 
 def _raise_configuration_error():
     raise RuntimeError("Unable to initialize the chat model. Check the configuration.") from None
 
 
-def make_chat_model(cfg: dict):
+def make_chat_model(cfg: AppConfig):
     """Build the chat model selected by model.provider in the config."""
     load_dotenv()
-    model_cfg = cfg.get("model")
-    required_settings = {"provider", "name", "temperature"}
-    if not isinstance(model_cfg, dict) or not required_settings.issubset(model_cfg):
+    provider = cfg.model.provider.strip().lower()
+    if not provider:
         _raise_configuration_error()
-
-    provider = model_cfg["provider"]
-    if not isinstance(provider, str) or not provider.strip():
-        _raise_configuration_error()
-    provider = provider.strip().lower()
-    kwargs = {"model": model_cfg["name"], "temperature": model_cfg["temperature"]}
+    kwargs = {"model": cfg.model.name, "temperature": cfg.model.temperature}
 
     if provider == "anthropic":
         api_key = os.getenv("ANTHROPIC_API_KEY")
