@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 
 from salesops_agent.agents import build_agent
 from salesops_agent.config import APP_VERSION, AppConfig, load_config, load_prompt
+from salesops_agent.guardrails import parse_blocked
 from salesops_agent.monitor import FileRunStore, RunStore
 
 
@@ -65,12 +66,22 @@ def run_agent(
     latency_ms = round((time.perf_counter() - start) * 1000)
 
     steps = _tool_steps(messages)
+    events = [e for e in (parse_blocked(s["output"]) for s in steps) if e]
+    final_block = parse_blocked(answer)
+    if final_block:
+        answer = final_block["message"]
+        if final_block not in events:
+            events.append(final_block)
+
+    status = "error" if error else "blocked" if final_block else "success"
     run = {
         "run_id": str(run_id),
         "timestamp": datetime.now(UTC).isoformat(),
         "task_id": task_id,
         "input": question,
-        "status": "error" if error else "success",
+        "status": status,
+        "blocked_reason": final_block["reason"] if final_block else None,
+        "guardrail_events": [e["reason"] for e in events],
         "tools_called": [s["tool"] for s in steps],
         "latency_ms": latency_ms,
         "tokens": sum(u["total_tokens"] for u in usage.usage_metadata.values()),
