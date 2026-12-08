@@ -2,6 +2,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 
+from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import AIMessage, ToolMessage
 
 from salesops_agent.agents import build_agent
@@ -19,6 +20,16 @@ def _tool_steps(messages) -> list[dict]:
     ]
 
 
+def _cost_usd(usage: dict, pricing: dict) -> float:
+    total = 0.0
+    for model_name, u in usage.items():
+        price = next((p for name, p in pricing.items() if model_name.startswith(name)), None)
+        if price:
+            total += u["input_tokens"] * price["input_per_1m"] / 1e6
+            total += u["output_tokens"] * price["output_per_1m"] / 1e6
+    return round(total, 6)
+
+
 def run_agent(
     question: str,
     *,
@@ -34,6 +45,7 @@ def run_agent(
     run_id = uuid.uuid4()
 
     answer, error, messages = "", None, []
+    usage = UsageMetadataCallbackHandler()
     start = time.perf_counter()
     try:
         agent = build_agent(cfg, model=model)
@@ -43,6 +55,7 @@ def run_agent(
                 "run_id": run_id,
                 "tags": [f"prompt:{prompt.ref}", f"config:{cfg.fingerprint}"],
                 "metadata": {"task_id": task_id},
+                "callbacks": [usage],
             },
         )
         messages = result["messages"]
@@ -60,6 +73,8 @@ def run_agent(
         "status": "error" if error else "success",
         "tools_called": [s["tool"] for s in steps],
         "latency_ms": latency_ms,
+        "tokens": sum(u["total_tokens"] for u in usage.usage_metadata.values()),
+        "cost_usd": _cost_usd(usage.usage_metadata, cfg.pricing),
         "approval": approval,
         "prompt_version": prompt.ref,
         "config_version": cfg.fingerprint,
