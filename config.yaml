@@ -1,15 +1,17 @@
+config_version: "1.0.0"
 agent:
   name: salesops
   version: "0.1.0"
 
 model:
   name: gpt-4o-mini
-  provider: openai
+  provider: vocareum
   temperature: 0.0
 
+prompt:
+  path: prompts/system_prompt_v1.md
 
 paths:
-  prompt: prompts/system_prompt_v1.md
   accounts_data: data/accounts.json
   activities_data: data/activities.json
   contacts_data: data/contacts.json
@@ -23,3 +25,10 @@ paths:
 logging:
   log_dir: logs
   reports_dir: reports
+
+tracing:
+  enabled: true
+  trace_dir: traces
+  sinks: [file]
+  external: []
+  redact: true
