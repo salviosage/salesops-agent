@@ -1,12 +1,12 @@
 import json
 
 import pytest
-from conftest import FakeChatModel
 from langchain_core.messages import AIMessage
 
 from salesops_agent.agents import build_agent
 from salesops_agent.config import load_config
 from salesops_agent.data import load_crm_data
+from salesops_agent.llm import FakeChatModel
 from salesops_agent.tools import CLOSED_STAGES, make_tools
 
 
