@@ -1,0 +1,15 @@
+* b07073c (HEAD -> ft-build-agent, origin/ft-build-agent) add command to ask agent with logs and traces data logged
+* a614d91 refactor tools from notebooks
+* a9565ed add tests for the data and configurations files
+* e35388a add typed data-loading,  config and versioned prompt
+*   40a7554 (origin/dev, dev) Merge pull request #2 from salviosage/configs-agents-and-tool-refactor
+|\  
+| * 63c97e7 (origin/configs-agents-and-tool-refactor, configs-agents-and-tool-refactor) structure project/ version prompt and packages
+|/  
+*   df7acb1 (ft-create-reproducible-project-01) Merge pull request #1 from salviosage/ft-create-reproducible-project-01
+|\  
+| * 46f7276 (origin/ft-create-reproducible-project-01) add iitial project structure and packages
+|/  
+* b140380 add prototype reviews
+* 8d302b3 (origin/main, origin/HEAD, main) initial project files
+* ed408cb Initial commit
