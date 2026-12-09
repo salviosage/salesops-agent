@@ -1,6 +1,6 @@
 [project]
 name = "salesops-agent"
-version = "0.4.0"
+version = "0.6.0"
 description = "SalesOps assistant agent over mock CRM data with guardrails, HITL, evaluation and tracing."
 readme = "README.md"
 authors = [
