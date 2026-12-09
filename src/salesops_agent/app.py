@@ -1,14 +1,17 @@
+import json
 import time
 import uuid
 from datetime import UTC, datetime
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.types import Command
 
 from salesops_agent.agents import build_agent
 from salesops_agent.config import APP_VERSION, AppConfig, load_config, load_prompt
 from salesops_agent.guardrails import parse_blocked
 from salesops_agent.monitor import FileRunStore, RunStore
+from salesops_agent.sessions import connect, make_checkpointer, record_approval
 
 
 def _tool_steps(messages) -> list[dict]:
@@ -31,10 +34,20 @@ def _cost_usd(usage: dict, pricing: dict) -> float:
     return round(total, 6)
 
 
+def _pending_message(interrupts, thread_id: str) -> str:
+    actions = interrupts[0].value["action_requests"]
+    details = "\n".join(f"- {a['name']}: {json.dumps(a['args'], indent=2)}" for a in actions)
+    return (
+        f"Waiting for human approval:\n{details}\n\n"
+        f"Resume with: salesops-agent resume {thread_id} --approval approve|reject"
+    )
+
+
 def run_agent(
-    question: str,
+    question: str | None = None,
     *,
     approval: str | None = None,
+    resume_run_id: str | None = None,
     task_id: str | None = None,
     cfg: AppConfig | None = None,
     model=None,
@@ -46,23 +59,52 @@ def run_agent(
     run_id = uuid.uuid4()
 
     answer, error, messages = "", None, []
+    hitl_requested, pending = False, False
     usage = UsageMetadataCallbackHandler()
+    thread_id = resume_run_id or str(run_id)
+    config = {
+        "configurable": {"thread_id": thread_id},
+        "tags": [f"app:{APP_VERSION}", f"prompt:{prompt.ref}", f"config:{cfg.fingerprint}"],
+        "metadata": {"task_id": task_id},
+        "callbacks": [usage],
+    }
+    conn = connect(cfg.storage.db_path)
     start = time.perf_counter()
     try:
-        agent = build_agent(cfg, model=model)
-        result = agent.invoke(
-            {"messages": [{"role": "user", "content": question}]},
-            config={
-                "run_id": run_id,
-                "tags": [f"app:{APP_VERSION}", f"prompt:{prompt.ref}", f"config:{cfg.fingerprint}"],
-                "metadata": {"task_id": task_id},
-                "callbacks": [usage],
-            },
-        )
+        agent = build_agent(cfg, model=model, checkpointer=make_checkpointer(conn), approvals_db=conn)
+        if resume_run_id:
+            state = agent.get_state(config)
+            if not state.interrupts:
+                raise ValueError(f"Run {resume_run_id} is not waiting for approval")
+            question = state.values["messages"][0].text
+            result = {"__interrupt__": state.interrupts, "messages": state.values["messages"]}
+        else:
+            result = agent.invoke({"messages": [{"role": "user", "content": question}]}, {**config, "run_id": run_id})
+
+        # The model may propose the action again after a rejection, so we allow a few rounds.
+        for _ in range(3):
+            if not result.get("__interrupt__"):
+                break
+            hitl_requested = True
+            if not approval:
+                break
+            actions = result["__interrupt__"][0].value["action_requests"]
+            for action in actions:
+                record_approval(conn, thread_id, action["name"], approval)
+            decision = {"type": approval}
+            if approval == "reject":
+                decision["message"] = "A human reviewer rejected this action. Do not retry it; tell the user it was not done."
+            result = agent.invoke(Command(resume={"decisions": [decision] * len(actions)}), config)
+
         messages = result["messages"]
         answer = messages[-1].text
+        if result.get("__interrupt__"):
+            pending = True
+            answer = _pending_message(result["__interrupt__"], thread_id)
     except Exception as e:  # noqa: BLE001 - failed runs must still be logged
         error = f"{type(e).__name__}: {e}"
+    finally:
+        conn.close()
     latency_ms = round((time.perf_counter() - start) * 1000)
 
     steps = _tool_steps(messages)
@@ -73,12 +115,22 @@ def run_agent(
         if final_block not in events:
             events.append(final_block)
 
-    status = "error" if error else "blocked" if final_block else "success"
+    if error:
+        status = "error"
+    elif final_block:
+        status = "blocked"
+    elif pending:
+        status = "pending_approval"
+    elif hitl_requested and approval == "reject":
+        status = "rejected"
+    else:
+        status = "success"
     run = {
         "run_id": str(run_id),
         "timestamp": datetime.now(UTC).isoformat(),
         "task_id": task_id,
-        "input": question,
+        "resumed_from": resume_run_id,
+        "input": question or "",
         "status": status,
         "blocked_reason": final_block["reason"] if final_block else None,
         "guardrail_events": [e["reason"] for e in events],
@@ -86,7 +138,8 @@ def run_agent(
         "latency_ms": latency_ms,
         "tokens": sum(u["total_tokens"] for u in usage.usage_metadata.values()),
         "cost_usd": _cost_usd(usage.usage_metadata, cfg.pricing),
-        "approval": approval,
+        "hitl_requested": hitl_requested,
+        "approval": approval if hitl_requested else None,
         "app_version": APP_VERSION,
         "prompt_version": prompt.ref,
         "config_version": cfg.fingerprint,

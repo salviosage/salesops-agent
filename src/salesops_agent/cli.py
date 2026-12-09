@@ -15,7 +15,18 @@ def main():
 @click.option("--approval", type=click.Choice(["approve", "reject"]), help="Decision for actions needing approval.")
 def ask(question: str, approval: str | None):
     """Ask the agent a question."""
-    run = run_agent(question, approval=approval)
+    _finish(run_agent(question, approval=approval))
+
+
+@main.command()
+@click.argument("run_id")
+@click.option("--approval", type=click.Choice(["approve", "reject"]), required=True)
+def resume(run_id: str, approval: str):
+    """Approve or reject the action a paused run is waiting on."""
+    _finish(run_agent(resume_run_id=run_id, approval=approval))
+
+
+def _finish(run: dict):
     if run["error"]:
         click.echo(f"Run failed: {run['error']}", err=True)
     else:

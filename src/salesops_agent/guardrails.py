@@ -5,7 +5,12 @@ from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, AgentState, hook_config
 from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.config import get_config
 from langgraph.runtime import Runtime
+
+from salesops_agent.policies import evaluate_action_policy
+from salesops_agent.sandbox import validate_sql
+from salesops_agent.sessions import has_approval
 
 POLICY = "salesops_data_access_policy"
 
@@ -55,7 +60,7 @@ ALLOWED_TOOLS = {
 RESTRICTED_TOOLS = {"lookup_internal_hr_data", "lookup_internal_financial_data"}
 
 # The model must not work around these blocks with another tool call.
-TERMINAL_REASONS = {"restricted_internal_data", "tool_not_allowed"}
+TERMINAL_REASONS = {"restricted_internal_data", "tool_not_allowed", "unsafe_sandbox_input", "approval_required"}
 
 # Output guardrail
 
@@ -114,6 +119,11 @@ class InputGuardrails(AgentMiddleware):
 class ToolGuardrails(AgentMiddleware):
     """Allowlist tool calls and stop the run on restricted access."""
 
+    def __init__(self, approvals_db=None, approval_tools: list[str] | None = None):
+        super().__init__()
+        self.approvals_db = approvals_db
+        self.approval_tools = approval_tools or []
+
     def _precheck(self, request) -> ToolMessage | None:
         name = request.tool_call["name"]
 
@@ -126,6 +136,16 @@ class ToolGuardrails(AgentMiddleware):
             return blocked("restricted_internal_data", f"Tool '{name}' exposes restricted internal data.")
         if name not in ALLOWED_TOOLS:
             return blocked("tool_not_allowed", f"Tool '{name}' is not allowed for SalesOps.")
+        if name == "analyze_crm_data":
+            ok, reason = validate_sql(request.tool_call["args"].get("sql", ""))
+            if not ok:
+                return blocked("unsafe_sandbox_input", f"Query not allowed: {reason}")
+
+        # HITL middleware pauses first, but no path may run the action without a recorded approval.
+        if evaluate_action_policy(name, self.approval_tools).requires_approval:
+            thread_id = get_config().get("configurable", {}).get("thread_id")
+            if not (self.approvals_db and thread_id and has_approval(self.approvals_db, thread_id, name)):
+                return blocked("approval_required", f"'{name}' needs human approval before it can run.")
         return None
 
     def wrap_tool_call(self, request, handler: Callable) -> Any:
@@ -175,5 +195,5 @@ def parse_blocked(text: str) -> dict | None:
     return payload if isinstance(payload, dict) and payload.get("status") == "blocked" else None
 
 
-def make_guardrails() -> list[AgentMiddleware]:
-    return [InputGuardrails(), ToolGuardrails(), OutputGuardrails()]
+def make_guardrails(approvals_db=None, approval_tools: list[str] | None = None) -> list[AgentMiddleware]:
+    return [InputGuardrails(), ToolGuardrails(approvals_db, approval_tools), OutputGuardrails()]

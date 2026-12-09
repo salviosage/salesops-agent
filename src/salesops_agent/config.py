@@ -35,6 +35,19 @@ class TracingSettings(Settings):
     redact: bool = True
 
 
+class StorageSettings(Settings):
+    db_path: Path
+
+
+class HitlSettings(Settings):
+    tools: list[str] = ["send_email"]
+
+
+class SandboxSettings(Settings):
+    timeout_seconds: float = 2.0
+    max_rows: int = 200
+
+
 class EvaluationSettings(Settings):
     scenarios: Path
     report_dir: Path
@@ -51,6 +64,9 @@ class AppConfig(Settings):
     paths: dict[str, Path]
     logging: dict[str, Path]
     tracing: TracingSettings
+    storage: StorageSettings
+    hitl: HitlSettings = HitlSettings()
+    sandbox: SandboxSettings = SandboxSettings()
     pricing: dict[str, dict[str, float]] = {}
     evaluation: EvaluationSettings
     config_hash: str = ""
@@ -81,6 +97,7 @@ def load_config(path: str | Path = ROOT / "config.yaml") -> AppConfig:
     cfg.paths = {k: base / v for k, v in cfg.paths.items()}
     cfg.logging = {k: base / v for k, v in cfg.logging.items()}
     cfg.tracing.trace_dir = base / cfg.tracing.trace_dir
+    cfg.storage.db_path = base / cfg.storage.db_path
     cfg.evaluation.scenarios = base / cfg.evaluation.scenarios
     cfg.evaluation.report_dir = base / cfg.evaluation.report_dir
     return cfg
