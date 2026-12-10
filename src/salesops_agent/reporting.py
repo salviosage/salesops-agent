@@ -1,11 +1,10 @@
 import dataclasses
 import json
-import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
 from salesops_agent.config import AppConfig, load_config
-from salesops_agent.monitor import SCHEMA
+from salesops_agent.sessions import connect
 
 
 @dataclasses.dataclass
@@ -31,8 +30,8 @@ class MonitoringMetrics:
 
 
 def compute_metrics(db_path: Path, cfg: AppConfig) -> MonitoringMetrics:
-    with sqlite3.connect(db_path) as conn:
-        conn.executescript(SCHEMA)
+    with connect(db_path) as conn:
+        conn.row_factory = None
         total, avg_ms, total_cost, avg_cost, tokens = conn.execute(
             "SELECT COUNT(*), AVG(latency_ms), SUM(cost_usd), AVG(cost_usd), SUM(tokens) FROM runs"
         ).fetchone()

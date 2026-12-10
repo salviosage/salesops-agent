@@ -10,6 +10,7 @@ uv run pytest -v
 
 echo ""
 echo "=== Running evaluation (real model, sampled) ==="
+uv run salesops-agent init-db
 uv run evaluate
 
 echo ""
