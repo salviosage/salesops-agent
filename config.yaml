@@ -28,8 +28,10 @@ logging:
 tracing:
   enabled: true
   trace_dir: traces
-  sinks: [file]
-  external: []
+  sinks: [file, sqlite]
+  external: [mlflow]
+  mlflow_db: data/mlflow.db
+  mlflow_experiment: salesops-agent
   redact: true
 
 storage:
@@ -41,6 +43,11 @@ hitl:
 sandbox:
   timeout_seconds: 2
   max_rows: 200
+
+monitoring:
+  p95_latency_s: 15
+  error_rate: 0.10
+  avg_cost_usd: 0.05
 
 pricing:
   gpt-4o-mini:

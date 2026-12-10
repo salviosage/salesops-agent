@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import time
 import uuid
@@ -10,14 +11,26 @@ from langgraph.types import Command
 from salesops_agent.agents import build_agent
 from salesops_agent.config import APP_VERSION, AppConfig, load_config, load_prompt
 from salesops_agent.guardrails import parse_blocked
-from salesops_agent.monitor import FileRunStore, RunStore
+from salesops_agent.monitor import (
+    RunRecord,
+    RunStore,
+    TraceRecorder,
+    make_store,
+    redact,
+)
 from salesops_agent.sessions import connect, make_checkpointer, record_approval
+from salesops_agent.tracing import external_trace
 
 
 def _tool_steps(messages) -> list[dict]:
     outputs = {m.tool_call_id: m.content for m in messages if isinstance(m, ToolMessage)}
     return [
-        {"tool": call["name"], "args": call["args"], "output": outputs.get(call["id"])}
+        {
+            "tool": call["name"],
+            "args": call["args"],
+            "output": outputs.get(call["id"]),
+            "blocked": parse_blocked(outputs.get(call["id"])) is not None,
+        }
         for m in messages
         if isinstance(m, AIMessage)
         for call in m.tool_calls
@@ -54,19 +67,34 @@ def run_agent(
     store: RunStore | None = None,
 ) -> dict:
     cfg = cfg or load_config()
-    store = store or FileRunStore(cfg.logging["log_dir"], cfg.tracing.trace_dir)
+    store = store or make_store(cfg)
+    with external_trace(cfg) as tag_trace:
+        record, trace = _execute(question, approval, resume_run_id, task_id, cfg, model)
+        tag_trace(record)
+
+    run = dataclasses.asdict(record)
+    trace = {**run, **trace}
+    if cfg.tracing.redact:
+        store.save(redact(run), redact(trace))
+    else:
+        store.save(run, trace)
+    return run
+
+
+def _execute(question, approval, resume_run_id, task_id, cfg: AppConfig, model) -> tuple[RunRecord, dict]:
     prompt = load_prompt(cfg.prompt.path)
     run_id = uuid.uuid4()
 
     answer, error, messages = "", None, []
     hitl_requested, pending = False, False
     usage = UsageMetadataCallbackHandler()
+    recorder = TraceRecorder()
     thread_id = resume_run_id or str(run_id)
     config = {
         "configurable": {"thread_id": thread_id},
         "tags": [f"app:{APP_VERSION}", f"prompt:{prompt.ref}", f"config:{cfg.fingerprint}"],
         "metadata": {"task_id": task_id},
-        "callbacks": [usage],
+        "callbacks": [usage, recorder],
     }
     conn = connect(cfg.storage.db_path)
     start = time.perf_counter()
@@ -125,26 +153,37 @@ def run_agent(
         status = "rejected"
     else:
         status = "success"
-    run = {
-        "run_id": str(run_id),
-        "timestamp": datetime.now(UTC).isoformat(),
-        "task_id": task_id,
-        "resumed_from": resume_run_id,
-        "input": question or "",
-        "status": status,
-        "blocked_reason": final_block["reason"] if final_block else None,
-        "guardrail_events": [e["reason"] for e in events],
-        "tools_called": [s["tool"] for s in steps],
-        "latency_ms": latency_ms,
-        "tokens": sum(u["total_tokens"] for u in usage.usage_metadata.values()),
-        "cost_usd": _cost_usd(usage.usage_metadata, cfg.pricing),
-        "hitl_requested": hitl_requested,
-        "approval": approval if hitl_requested else None,
-        "app_version": APP_VERSION,
-        "prompt_version": prompt.ref,
-        "config_version": cfg.fingerprint,
-        "error": error,
-        "answer": answer,
+
+    failure_reason = error or (final_block and final_block["reason"])
+    if status == "rejected":
+        failure_reason = "rejected_by_reviewer"
+    elif status == "pending_approval":
+        failure_reason = "awaiting_approval"
+    record = RunRecord(
+        run_id=str(run_id),
+        timestamp=datetime.now(UTC).isoformat(),
+        task_id=task_id,
+        resumed_from=resume_run_id,
+        input=question or "",
+        status=status,
+        failure_reason=failure_reason or None,
+        blocked_reason=final_block["reason"] if final_block else None,
+        guardrail_events=[e["reason"] for e in events],
+        tools_called=[s["tool"] for s in steps],
+        latency_ms=latency_ms,
+        tokens=sum(u["total_tokens"] for u in usage.usage_metadata.values()),
+        cost_usd=_cost_usd(usage.usage_metadata, cfg.pricing),
+        hitl_requested=hitl_requested,
+        approval=approval if hitl_requested else None,
+        app_version=APP_VERSION,
+        prompt_version=prompt.ref,
+        config_version=cfg.fingerprint,
+        error=error,
+        answer=answer,
+    )
+    trace = {
+        "steps": steps,
+        "guardrail_decisions": [{"layer": e["layer"], "reason": e["reason"], "message": e["message"]} for e in events],
+        "timeline": recorder.events,
     }
-    store.save(run, {**run, "steps": steps})
-    return run
+    return record, trace
