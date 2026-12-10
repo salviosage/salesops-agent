@@ -89,7 +89,7 @@ def _signals(m: MonitoringMetrics, cfg: AppConfig) -> list[str]:
 
 def _table(header: tuple, rows: list) -> str:
     lines = [f"| {' | '.join(header)} |", f"|{'---|' * len(header)}"]
-    lines += [f"| {' | '.join(str(v) for v in row)} |" for row in rows] or [f"| {' | '.join('—' for _ in header)} |"]
+    lines += [f"| {' | '.join(str(v) for v in row)} |" for row in rows] or [f"| {' | '.join('-' for _ in header)} |"]
     return "\n".join(lines)
 
 
@@ -165,7 +165,7 @@ def _html(m: MonitoringMetrics, generated: str) -> str:
     )
     guard_rows = "".join(f"<tr><td>{layer}</td><td>{reason}</td><td>{n}</td></tr>" for layer, reason, n in m.guardrail_blocks)
     if m.signals:
-        signals = '<div class="signals warn">' + "".join(f"<div>&#9888; {s}</div>" for s in m.signals) + "</div>"
+        signals = '<div class="signals warn">' + "".join(f"<div>Warning: {s}</div>" for s in m.signals) + "</div>"
     else:
         signals = '<div class="signals ok">No thresholds exceeded.</div>'
     return f"""<!DOCTYPE html>
@@ -194,7 +194,7 @@ def _html(m: MonitoringMetrics, generated: str) -> str:
 </head>
 <body>
   <h1>SalesOps Agent Monitoring Report</h1>
-  <div class="meta">{m.total_runs} runs &middot; generated {generated}</div>
+  <div class="meta">{m.total_runs} runs | generated {generated}</div>
   <h2>Summary</h2>
   <table><tr><th>Metric</th><th>Value</th></tr>{rows}</table>
   <h2>Tool Call Distribution</h2>

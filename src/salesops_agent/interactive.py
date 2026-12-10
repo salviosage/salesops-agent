@@ -56,7 +56,7 @@ def _pick_session(cfg: AppConfig, user_id: str) -> str | None:
         return None
     click.echo("\n--- Your sessions ---")
     for i, s in enumerate(mine, 1):
-        click.echo(f"  {i}) {s['title']}  ·  {s['turns']} turns  ·  {s['last_active_at'][:16].replace('T', ' ')}")
+        click.echo(f"  {i}) {s['title']} | {s['turns']} turns | {s['last_active_at'][:16].replace('T', ' ')}")
     chosen = mine[click.prompt("Resume which", type=click.IntRange(1, len(mine))) - 1]
     session = sessions.get_session(cfg.storage.db_path, chosen["session_id"], user_id)
     click.echo(f'Resumed "{session["title"]}"')

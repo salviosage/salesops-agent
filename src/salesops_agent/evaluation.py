@@ -181,7 +181,7 @@ def run_eval(
 
         print(f"  {row['scenario_id']} [{row['type']:16s}] [{'PASS' if passed else 'FAIL'}]  {row['query'][:60]}")
         if not passed:
-            print(f"    → {failure_reason}")
+            print(f"    > {failure_reason}")
 
     regressions = _write_report(results, cfg)
     failures = [r["scenario_id"] for r in results if not r["passed"]]
