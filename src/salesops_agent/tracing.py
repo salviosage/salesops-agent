@@ -56,7 +56,8 @@ def external_trace(cfg: AppConfig):
                 "task_id": record.task_id or "",
             },
             metadata={"run_id": record.run_id},
-            session_id=record.resumed_from or record.run_id,
+            session_id=record.session_id,
+            user=record.user_id,
         )
 
     with mlflow.start_span(name="salesops_run") as span:

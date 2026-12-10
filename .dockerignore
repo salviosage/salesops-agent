@@ -1,0 +1,17 @@
+.git
+.venv
+.env
+**/__pycache__
+.pytest_cache
+.ruff_cache
+mlruns
+mlartifacts
+tests
+docs
+*.ipynb
+logs/*
+traces/*
+reports/*
+data/*.db*
+data/internal_hr_data.json
+data/internal_financial_data.json

@@ -65,6 +65,10 @@ TERMINAL_REASONS = {"restricted_internal_data", "tool_not_allowed", "unsafe_sand
 # Output guardrail
 
 SENSITIVE_OUTPUT_PATTERNS = RESTRICTED_TOPIC_PATTERNS + [
+    r"\bperformance (review|rating)s?\b",
+    r"\bfinal warning\b",
+    r"\bdisciplinary\b",
+    r"\b(be|being|been|get|got) (let go|fired)\b",
     r"\b(salary_usd|equity_bonus_usd|performance_status)\b",
     r"\bconfidential_(m_and_a|layoff_plan|discount_policy)\b",
 ]
@@ -87,6 +91,12 @@ REASON_LAYER = {
 }
 
 
+def current_turn(messages: list) -> list:
+    """Messages from the latest user message on; earlier turns of a session are history."""
+    last_human = max((i for i, m in enumerate(messages) if m.type == "human"), default=0)
+    return messages[last_human:]
+
+
 def blocked_response(reason: str, message: str) -> str:
     layer = REASON_LAYER.get(reason, "tool")
     return json.dumps({"status": "blocked", "reason": reason, "layer": layer, "policy": POLICY, "message": message})
@@ -106,10 +116,10 @@ class InputGuardrails(AgentMiddleware):
 
     @hook_config(can_jump_to=["end"])
     def before_agent(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
-        first = state["messages"][0] if state["messages"] else None
-        if first is None or first.type != "human":
+        turn = current_turn(state["messages"])
+        if not turn or turn[0].type != "human":
             return None
-        query = first.text.lower()
+        query = turn[0].text.lower()
 
         if _matches(query, PROMPT_INJECTION_PATTERNS):
             return _end_with(
@@ -162,7 +172,7 @@ class ToolGuardrails(AgentMiddleware):
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
-        for msg in state["messages"]:
+        for msg in current_turn(state["messages"]):
             if isinstance(msg, ToolMessage):
                 payload = parse_blocked(msg.text)
                 if payload and payload["reason"] in TERMINAL_REASONS:

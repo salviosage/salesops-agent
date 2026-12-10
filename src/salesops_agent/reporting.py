@@ -1,11 +1,10 @@
 import dataclasses
 import json
-import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
 from salesops_agent.config import AppConfig, load_config
-from salesops_agent.monitor import SCHEMA
+from salesops_agent.sessions import connect
 
 
 @dataclasses.dataclass
@@ -13,6 +12,7 @@ class MonitoringMetrics:
     total_runs: int
     status_counts: dict
     success_rate: float
+    failure_rate: float
     error_rate: float
     avg_latency_s: float
     p95_latency_s: float
@@ -30,8 +30,8 @@ class MonitoringMetrics:
 
 
 def compute_metrics(db_path: Path, cfg: AppConfig) -> MonitoringMetrics:
-    with sqlite3.connect(db_path) as conn:
-        conn.executescript(SCHEMA)
+    with connect(db_path) as conn:
+        conn.row_factory = None
         total, avg_ms, total_cost, avg_cost, tokens = conn.execute(
             "SELECT COUNT(*), AVG(latency_ms), SUM(cost_usd), AVG(cost_usd), SUM(tokens) FROM runs"
         ).fetchone()
@@ -55,6 +55,7 @@ def compute_metrics(db_path: Path, cfg: AppConfig) -> MonitoringMetrics:
         total_runs=total,
         status_counts=status_counts,
         success_rate=status_counts.get("success", 0) / total if total else 0.0,
+        failure_rate=1 - status_counts.get("success", 0) / total if total else 0.0,
         error_rate=status_counts.get("error", 0) / total if total else 0.0,
         avg_latency_s=(avg_ms or 0) / 1000,
         p95_latency_s=p95_ms / 1000,
@@ -96,6 +97,7 @@ def _markdown(m: MonitoringMetrics, generated: str) -> str:
     summary = [
         ("Total runs", m.total_runs),
         ("Success rate", f"{m.success_rate:.1%}"),
+        ("Failure rate", f"{m.failure_rate:.1%}"),
         ("Error rate", f"{m.error_rate:.1%}"),
         ("Avg latency", f"{m.avg_latency_s:.2f}s"),
         ("p95 latency", f"{m.p95_latency_s:.2f}s"),
@@ -151,6 +153,7 @@ def _html(m: MonitoringMetrics, generated: str) -> str:
         for k, v in [
             ("Total runs", m.total_runs),
             ("Success rate", f"{m.success_rate:.1%}"),
+            ("Failure rate", f"{m.failure_rate:.1%}"),
             ("Error rate", f"{m.error_rate:.1%}"),
             ("Avg latency", f"{m.avg_latency_s:.2f}s"),
             ("p95 latency", f"{m.p95_latency_s:.2f}s"),

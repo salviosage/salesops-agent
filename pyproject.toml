@@ -24,6 +24,7 @@ dependencies = [
 [project.scripts]
 salesops-agent = "salesops_agent.cli:main"
 generate-monitoring-report = "salesops_agent.reporting:main"
+evaluate = "salesops_agent.evaluation:main"
 
 [project.optional-dependencies]
 mlflow = [
