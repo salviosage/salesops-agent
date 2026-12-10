@@ -19,7 +19,8 @@ def build_agent(cfg: AppConfig, model=None, checkpointer=None, approvals_db=None
         tools=make_tools(
             crm, cfg.paths["outbox_data"], cfg.sandbox.timeout_seconds, cfg.sandbox.max_rows
         ),
-        system_prompt=prompt.text,
+        # Data is a snapshot, so dates are judged against its latest activity, not the real clock.
+        system_prompt=prompt.text.replace("{as_of}", max(a.date for a in crm.activities).isoformat()),
         middleware=[*make_guardrails(approvals_db, cfg.hitl.tools), hitl],
         checkpointer=checkpointer,
     )

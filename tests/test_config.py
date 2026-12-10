@@ -19,5 +19,5 @@ def test_unknown_key_rejected(tmp_path):
 
 def test_load_prompt():
     prompt = load_prompt(load_config().prompt.path)
-    assert prompt.ref == "salesops_system@1.0.0"
+    assert prompt.ref == "salesops_system@2.0.0"
     assert prompt.text.startswith("You are a SalesOps Agent")

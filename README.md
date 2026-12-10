@@ -60,7 +60,7 @@ Code lives in `src/salesops_agent/`: `agents`, `tools`, `guardrails`, `sandbox`,
 ## Versioned Components
 
 - App version: `pyproject.toml` (git tag per milestone)
-- Prompt: `prompts/system_prompt_v1.md` with `id` + `version` front-matter
+- Prompt: `prompts/system_prompt_v2.md` (v1 kept for history) with `id` + `version` front-matter
 - Config: `config.yaml` with `config_version` (+ a file hash)
 - Tool and data schemas: pydantic models in `tools.py` and `models/`
 
