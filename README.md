@@ -106,6 +106,8 @@ HR and financial tools are never given to the agent; restricted output is replac
 
 ![MLflow traces](docs/mlflow_traces.png)
 
+![MLflow traces](docs/mlflow_trace.png)
+
 ## Monitoring Report
 
 ```bash
