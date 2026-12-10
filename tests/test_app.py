@@ -3,23 +3,16 @@ import json
 from langchain_core.messages import AIMessage
 
 from salesops_agent.app import run_agent
-from salesops_agent.config import APP_VERSION, load_config
+from salesops_agent.config import APP_VERSION
 from salesops_agent.llm import FakeChatModel
 
 
-def _cfg(tmp_path):
-    cfg = load_config()
-    cfg.logging["log_dir"] = tmp_path / "logs"
-    cfg.tracing.trace_dir = tmp_path / "traces"
-    return cfg
-
-
-def test_run_agent_logs_and_traces(tmp_path):
+def test_run_agent_logs_and_traces(cfg, tmp_path):
     model = FakeChatModel(messages=iter([
         AIMessage("", tool_calls=[{"name": "summarize_pipeline", "args": {}, "id": "call_1"}]),
         AIMessage("Pipeline summarized."),
     ]))
-    run = run_agent("Summarize pipeline by stage", cfg=_cfg(tmp_path), model=model)
+    run = run_agent("Summarize pipeline by stage", cfg=cfg, model=model)
 
     assert run["status"] == "success"
     assert run["answer"] == "Pipeline summarized."
@@ -34,9 +27,9 @@ def test_run_agent_logs_and_traces(tmp_path):
     assert trace["steps"][0]["output"]
 
 
-def test_run_agent_records_errors(tmp_path):
+def test_run_agent_records_errors(cfg, tmp_path):
     model = FakeChatModel(messages=iter([]))
-    run = run_agent("hello", cfg=_cfg(tmp_path), model=model)
+    run = run_agent("hello", cfg=cfg, model=model)
 
     assert run["status"] == "error"
     assert run["error"]

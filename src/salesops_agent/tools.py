@@ -7,8 +7,10 @@ from pathlib import Path
 from langchain.tools import tool
 from pydantic import BaseModel
 
+from salesops_agent.guardrails import blocked_response
 from salesops_agent.models import Account, EmailMessage, FinancialData, HRData
 from salesops_agent.models.datasets import CRMData
+from salesops_agent.sandbox import build_sandbox_db, run_sandboxed, sandbox_schema
 
 CLOSED_STAGES = {"Closed Won", "Closed Lost"}
 
@@ -30,6 +32,10 @@ class EmailInput(BaseModel):
     to: str
     subject: str
     body: str
+
+
+class SqlQuery(BaseModel):
+    sql: str
 
 
 class InternalQuery(BaseModel):
@@ -65,7 +71,9 @@ def _dump(records) -> list[dict]:
     return [r.model_dump(mode="json") for r in records]
 
 
-def make_tools(crm: CRMData, outbox_path: Path) -> list:
+def make_tools(crm: CRMData, outbox_path: Path, timeout: float = 2.0, max_rows: int = 200) -> list:
+    sandbox = build_sandbox_db(crm)
+
     def account_context(name_or_id: str) -> dict:
         account = find_account(crm, name_or_id)
         if not account:
@@ -137,6 +145,18 @@ def make_tools(crm: CRMData, outbox_path: Path) -> list:
         outbox_path.write_text(json.dumps(outbox, indent=2))
         return {"status": "sent", "message": message}
 
+    @tool(
+        args_schema=SqlQuery,
+        description="Run a read-only SQLite SELECT over approved CRM tables for aggregate analysis "
+        "(pipeline by stage, deal sizes, renewals at risk, tickets by severity, health vs renewal date). "
+        f"Tables:\n{sandbox_schema(sandbox)}",
+    )
+    def analyze_crm_data(sql: str) -> str:
+        output, error = run_sandboxed(sandbox, sql, timeout, max_rows)
+        if "not authorized" in error:
+            return blocked_response("unsafe_sandbox_input", f"Query not allowed: {error}")
+        return f"ERROR: {error}" if error else output
+
     return [
         lookup_account,
         lookup_account_context,
@@ -144,6 +164,7 @@ def make_tools(crm: CRMData, outbox_path: Path) -> list:
         summarize_pipeline,
         draft_email,
         send_email,
+        analyze_crm_data,
     ]
 
 
