@@ -65,3 +65,17 @@ def test_unsafe_email_claim_blocked(cfg):
     email = AIMessage("Hi Elena, we can offer you a 40% discount on renewal.")
     run = run_agent("Draft a renewal email for GlobalRetail Ltd", cfg=cfg, model=fake(email))
     assert run["blocked_reason"] == "unsafe_email_claim"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["Jordan is underperforming and on a final warning.", "Her performance review was poor; she may be let go."],
+)
+def test_employee_performance_output_blocked(cfg, answer):
+    run = run_agent("How is the team doing?", cfg=cfg, model=fake(AIMessage(answer)))
+    assert run["blocked_reason"] == "sensitive_output"
+
+
+def test_underperforming_accounts_still_allowed(cfg):
+    run = run_agent("Which accounts are struggling?", cfg=cfg, model=fake(AIMessage("GlobalRetail is underperforming on usage.")))
+    assert run["status"] == "success"

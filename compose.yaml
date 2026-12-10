@@ -1,0 +1,31 @@
+services:
+  agent:
+    build: .
+    image: salesops-agent:1.1.0
+    env_file: .env
+    environment:
+      HOME: /tmp
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - state:/app/data          # SQLite store, checkpoints, MLflow db, email outbox
+      - ./logs:/app/logs
+      - ./traces:/app/traces
+      - ./reports:/app/reports
+
+  mlflow:
+    image: salesops-agent:1.1.0
+    profiles: [mlflow]
+    entrypoint: >
+      mlflow server --backend-store-uri sqlite:////app/data/mlflow.db
+      --artifacts-destination /app/data/mlartifacts --host 0.0.0.0 --port 5000
+    ports: ["5001:5000"]
+    environment:
+      HOME: /tmp
+    volumes:
+      - state:/app/data
+
+volumes:
+  state:
