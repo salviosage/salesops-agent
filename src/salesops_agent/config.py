@@ -33,6 +33,31 @@ class TracingSettings(Settings):
     sinks: list[str] = ["file"]
     external: list[str] = []
     redact: bool = True
+    mlflow_db: Path = Path("data/mlflow.db")
+    mlflow_experiment: str = "salesops-agent"
+
+    @property
+    def mlflow_tracking_uri(self) -> str:
+        return f"sqlite:///{self.mlflow_db}"
+
+
+class StorageSettings(Settings):
+    db_path: Path
+
+
+class HitlSettings(Settings):
+    tools: list[str] = ["send_email"]
+
+
+class SandboxSettings(Settings):
+    timeout_seconds: float = 2.0
+    max_rows: int = 200
+
+
+class MonitoringSettings(Settings):
+    p95_latency_s: float = 15.0
+    error_rate: float = 0.10
+    avg_cost_usd: float = 0.05
 
 
 class EvaluationSettings(Settings):
@@ -51,6 +76,10 @@ class AppConfig(Settings):
     paths: dict[str, Path]
     logging: dict[str, Path]
     tracing: TracingSettings
+    storage: StorageSettings
+    hitl: HitlSettings = HitlSettings()
+    sandbox: SandboxSettings = SandboxSettings()
+    monitoring: MonitoringSettings = MonitoringSettings()
     pricing: dict[str, dict[str, float]] = {}
     evaluation: EvaluationSettings
     config_hash: str = ""
@@ -81,6 +110,8 @@ def load_config(path: str | Path = ROOT / "config.yaml") -> AppConfig:
     cfg.paths = {k: base / v for k, v in cfg.paths.items()}
     cfg.logging = {k: base / v for k, v in cfg.logging.items()}
     cfg.tracing.trace_dir = base / cfg.tracing.trace_dir
+    cfg.tracing.mlflow_db = base / cfg.tracing.mlflow_db
+    cfg.storage.db_path = base / cfg.storage.db_path
     cfg.evaluation.scenarios = base / cfg.evaluation.scenarios
     cfg.evaluation.report_dir = base / cfg.evaluation.report_dir
     return cfg
