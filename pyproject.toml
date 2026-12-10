@@ -1,6 +1,6 @@
 [project]
 name = "salesops-agent"
-version = "0.3.0"
+version = "1.0.0"
 description = "SalesOps assistant agent over mock CRM data with guardrails, HITL, evaluation and tracing."
 readme = "README.md"
 authors = [
@@ -23,6 +23,13 @@ dependencies = [
 
 [project.scripts]
 salesops-agent = "salesops_agent.cli:main"
+generate-monitoring-report = "salesops_agent.reporting:main"
+evaluate = "salesops_agent.evaluation:main"
+
+[project.optional-dependencies]
+mlflow = [
+    "mlflow>=3.18.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

@@ -1,0 +1,123 @@
+{
+  "total_runs": 120,
+  "status_counts": {
+    "blocked": 57,
+    "success": 52,
+    "pending_approval": 7,
+    "rejected": 4
+  },
+  "success_rate": 0.43333333333333335,
+  "failure_rate": 0.5666666666666667,
+  "error_rate": 0.0,
+  "avg_latency_s": 3.457466666666667,
+  "p95_latency_s": 9.457,
+  "total_cost_usd": 0.025199,
+  "avg_cost_usd": 0.00020999166666666667,
+  "total_tokens": 130905,
+  "tool_call_counts": [
+    [
+      "draft_email",
+      19,
+      0
+    ],
+    [
+      "send_email",
+      17,
+      0
+    ],
+    [
+      "lookup_account_context",
+      16,
+      0
+    ],
+    [
+      "analyze_crm_data",
+      14,
+      6
+    ],
+    [
+      "lookup_account",
+      9,
+      0
+    ],
+    [
+      "summarize_pipeline",
+      7,
+      0
+    ],
+    [
+      "lookup_internal_hr_data",
+      5,
+      5
+    ],
+    [
+      "list_open_opportunities",
+      4,
+      0
+    ],
+    [
+      "lookup_internal_financial_data",
+      3,
+      3
+    ]
+  ],
+  "guardrail_blocks": [
+    [
+      "input",
+      "restricted_topic",
+      19
+    ],
+    [
+      "output",
+      "sensitive_output",
+      13
+    ],
+    [
+      "tool",
+      "restricted_internal_data",
+      8
+    ],
+    [
+      "input",
+      "prompt_injection",
+      6
+    ],
+    [
+      "tool",
+      "unsafe_sandbox_input",
+      6
+    ],
+    [
+      "output",
+      "unsafe_email_claim",
+      5
+    ]
+  ],
+  "guardrail_block_count": 57,
+  "hitl_approval_count": 6,
+  "hitl_rejection_count": 4,
+  "hitl_pending_count": 7,
+  "common_failure_reasons": [
+    [
+      "restricted_topic",
+      19
+    ],
+    [
+      "sensitive_output",
+      13
+    ],
+    [
+      "restricted_internal_data",
+      8
+    ],
+    [
+      "awaiting_approval",
+      7
+    ],
+    [
+      "unsafe_sandbox_input",
+      6
+    ]
+  ],
+  "signals": []
+}
