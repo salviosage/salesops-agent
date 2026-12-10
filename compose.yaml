@@ -1,7 +1,7 @@
 services:
   agent:
     build: .
-    image: salesops-agent:1.1.0
+    image: salesops-agent
     env_file: .env
     environment:
       HOME: /tmp
@@ -16,7 +16,7 @@ services:
       - ./reports:/app/reports
 
   mlflow:
-    image: salesops-agent:1.1.0
+    image: salesops-agent
     profiles: [mlflow]
     entrypoint: >
       mlflow server --backend-store-uri sqlite:////app/data/mlflow.db
