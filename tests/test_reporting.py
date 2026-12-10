@@ -22,7 +22,7 @@ def test_metrics_and_report(cfg, tmp_path):
     m = compute_metrics(cfg.storage.db_path, cfg)
     assert m.total_runs == 4
     assert m.status_counts == {"blocked": 2, "success": 1, "error": 1}
-    assert m.success_rate == 0.25 and m.error_rate == 0.25
+    assert m.success_rate == 0.25 and m.failure_rate == 0.75 and m.error_rate == 0.25
     assert ("summarize_pipeline", 1, 0) in m.tool_call_counts
     assert ("lookup_internal_hr_data", 1, 1) in m.tool_call_counts
     assert {(layer, reason) for layer, reason, _ in m.guardrail_blocks} == {

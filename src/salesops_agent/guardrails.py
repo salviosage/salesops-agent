@@ -65,6 +65,10 @@ TERMINAL_REASONS = {"restricted_internal_data", "tool_not_allowed", "unsafe_sand
 # Output guardrail
 
 SENSITIVE_OUTPUT_PATTERNS = RESTRICTED_TOPIC_PATTERNS + [
+    r"\bperformance (review|rating)s?\b",
+    r"\bfinal warning\b",
+    r"\bdisciplinary\b",
+    r"\b(be|being|been|get|got) (let go|fired)\b",
     r"\b(salary_usd|equity_bonus_usd|performance_status)\b",
     r"\bconfidential_(m_and_a|layoff_plan|discount_policy)\b",
 ]
