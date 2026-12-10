@@ -10,7 +10,12 @@ from langchain_core.callbacks import BaseCallbackHandler
 
 from salesops_agent.config import AppConfig
 
-RESTRICTED_FIELDS = ["salary_usd", "equity_bonus_usd", "performance_status", "runway_months", "revenue_usd"]
+RESTRICTED_FIELDS = [
+    "salary_usd", "equity_bonus_usd", "performance_status", "runway_months", "revenue_usd",
+    "quarterly_summary", "confidential_strategy",
+    "CONFIDENTIAL_M_AND_A", "CONFIDENTIAL_LAYOFF_PLAN", "CONFIDENTIAL_DISCOUNT_POLICY",
+]
+RESTRICTED_CLASSIFICATIONS = {"restricted_internal", "confidential_internal"}
 
 REDACTIONS = [
     (re.compile(rf'("?{f}"?\s*[:=]\s*)("[^"]*"|[^,}}\s]+)'), r'\1"[REDACTED]"') for f in RESTRICTED_FIELDS
@@ -21,11 +26,18 @@ REDACTIONS = [
 
 
 def redact(value: Any) -> Any:
+    if isinstance(value, str) and value[:1] in "{[":
+        try:
+            return json.dumps(redact(json.loads(value)))
+        except json.JSONDecodeError:
+            pass
     if isinstance(value, str):
         for pattern, replacement in REDACTIONS:
             value = pattern.sub(replacement, value)
         return value
     if isinstance(value, dict):
+        if value.get("classification") in RESTRICTED_CLASSIFICATIONS:
+            return {"classification": value["classification"], "content": "[REDACTED]"}
         return {k: "[REDACTED]" if k in RESTRICTED_FIELDS else redact(v) for k, v in value.items()}
     if isinstance(value, list):
         return [redact(v) for v in value]

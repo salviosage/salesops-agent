@@ -229,3 +229,7 @@ __marimo__/
 *.db-journal
 *.db-wal
 *.db-shm
+
+# MLflow server local artifact store
+mlruns/
+mlartifacts/

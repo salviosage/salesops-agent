@@ -60,3 +60,21 @@ def test_failed_run_keeps_error(cfg):
     with sqlite3.connect(cfg.storage.db_path) as conn:
         status, reason = conn.execute("SELECT status, failure_reason FROM runs").fetchone()
     assert status == "error" and reason == run["error"]
+
+
+def test_restricted_datasets_fully_redacted():
+    from salesops_agent.config import load_config
+    from salesops_agent.data import load_restricted_data
+
+    def values(o):
+        if isinstance(o, dict):
+            return [v for x in o.values() for v in values(x)]
+        if isinstance(o, list):
+            return [v for x in o for v in values(x)]
+        return [str(o)] if not isinstance(o, bool) and len(str(o)) > 3 else []
+
+    for dataset in load_restricted_data(load_config().paths):
+        data = dataset.model_dump(mode="json")
+        restricted = [v for v in values(data) if v != data["classification"]]
+        for redacted in (json.dumps(redact(data)), redact(json.dumps(data))):
+            assert [v for v in restricted if v in redacted] == []

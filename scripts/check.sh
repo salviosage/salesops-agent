@@ -10,7 +10,7 @@ uv run pytest -v
 
 echo ""
 echo "=== Running evaluation (real model, sampled) ==="
-uv run python evaluation/run_eval.py
+uv run evaluate
 
 echo ""
 echo "All checks passed."
