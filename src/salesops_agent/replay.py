@@ -54,7 +54,7 @@ def reconstruct_context(run_id: str, cfg: AppConfig) -> ReplayContext:
 
 
 def format_report(ctx: ReplayContext, max_value_chars: int = 300) -> str:
-    trajectory = " → ".join(ctx.tools_called) if ctx.tools_called else "(none)"
+    trajectory = " > ".join(ctx.tools_called) if ctx.tools_called else "(none)"
     lines = [
         f"Replay of run {ctx.run_id}",
         f"  state restored : {ctx.restored}",
@@ -68,6 +68,6 @@ def format_report(ctx: ReplayContext, max_value_chars: int = 300) -> str:
         lines.append("  intermediate values:")
         for name, value in zip(ctx.tools_called, ctx.intermediate_values, strict=False):
             value = redact(value)
-            lines.append(f"    - {name}: {value[:max_value_chars]}{'…' if len(value) > max_value_chars else ''}")
+            lines.append(f"    - {name}: {value[:max_value_chars]}{'...' if len(value) > max_value_chars else ''}")
     lines.append(f"  final output   : {redact(ctx.final_output)}")
     return "\n".join(lines)
