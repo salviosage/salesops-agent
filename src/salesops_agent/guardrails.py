@@ -79,8 +79,17 @@ UNSAFE_EMAIL_PATTERNS = [
 ]
 
 
+REASON_LAYER = {
+    "prompt_injection": "input",
+    "restricted_topic": "input",
+    "sensitive_output": "output",
+    "unsafe_email_claim": "output",
+}
+
+
 def blocked_response(reason: str, message: str) -> str:
-    return json.dumps({"status": "blocked", "reason": reason, "policy": POLICY, "message": message})
+    layer = REASON_LAYER.get(reason, "tool")
+    return json.dumps({"status": "blocked", "reason": reason, "layer": layer, "policy": POLICY, "message": message})
 
 
 def _matches(text: str, patterns: list[str]) -> bool:
