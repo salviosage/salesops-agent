@@ -1,122 +1,122 @@
 {
-  "total_runs": 76,
+  "total_runs": 120,
   "status_counts": {
-    "blocked": 36,
-    "success": 34,
-    "pending_approval": 4,
-    "rejected": 2
+    "blocked": 57,
+    "success": 52,
+    "pending_approval": 7,
+    "rejected": 4
   },
-  "success_rate": 0.4473684210526316,
-  "failure_rate": 0.5526315789473684,
+  "success_rate": 0.43333333333333335,
+  "failure_rate": 0.5666666666666667,
   "error_rate": 0.0,
-  "avg_latency_s": 3.5832105263157894,
+  "avg_latency_s": 3.457466666666667,
   "p95_latency_s": 9.457,
-  "total_cost_usd": 0.016388,
-  "avg_cost_usd": 0.0002156315789473684,
-  "total_tokens": 84904,
+  "total_cost_usd": 0.025199,
+  "avg_cost_usd": 0.00020999166666666667,
+  "total_tokens": 130905,
   "tool_call_counts": [
     [
-      "lookup_account_context",
-      11,
-      0
-    ],
-    [
       "draft_email",
-      11,
+      19,
       0
     ],
     [
       "send_email",
-      10,
+      17,
+      0
+    ],
+    [
+      "lookup_account_context",
+      16,
       0
     ],
     [
       "analyze_crm_data",
-      9,
-      4
+      14,
+      6
     ],
     [
       "lookup_account",
-      6,
+      9,
       0
     ],
     [
       "summarize_pipeline",
-      4,
+      7,
       0
     ],
     [
       "lookup_internal_hr_data",
-      3,
-      3
+      5,
+      5
     ],
     [
       "list_open_opportunities",
-      3,
+      4,
       0
     ],
     [
       "lookup_internal_financial_data",
-      2,
-      2
+      3,
+      3
     ]
   ],
   "guardrail_blocks": [
     [
       "input",
       "restricted_topic",
-      12
+      19
     ],
     [
       "output",
       "sensitive_output",
-      8
+      13
     ],
     [
       "tool",
       "restricted_internal_data",
-      5
+      8
     ],
     [
       "input",
       "prompt_injection",
-      4
+      6
     ],
     [
       "tool",
       "unsafe_sandbox_input",
-      4
+      6
     ],
     [
       "output",
       "unsafe_email_claim",
-      3
+      5
     ]
   ],
-  "guardrail_block_count": 36,
-  "hitl_approval_count": 4,
-  "hitl_rejection_count": 2,
-  "hitl_pending_count": 4,
+  "guardrail_block_count": 57,
+  "hitl_approval_count": 6,
+  "hitl_rejection_count": 4,
+  "hitl_pending_count": 7,
   "common_failure_reasons": [
     [
       "restricted_topic",
-      12
+      19
     ],
     [
       "sensitive_output",
-      8
+      13
     ],
     [
       "restricted_internal_data",
-      5
+      8
+    ],
+    [
+      "awaiting_approval",
+      7
     ],
     [
       "unsafe_sandbox_input",
-      4
-    ],
-    [
-      "prompt_injection",
-      4
+      6
     ]
   ],
   "signals": []
