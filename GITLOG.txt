@@ -1,30 +1,45 @@
-* 31372e1 (HEAD -> ft-add-runtime-controls, origin/ft-add-runtime-controls) refactor and add the db user and sessions management
-* a7c352c bugs: close rubric gaps in redaction, output guard, failure rate and eval command
-* 62e1142 ft: finish monitoring tracing and reporting section, add mlflow as optional dependecy
-* af372fe add snadbox and human in the loop for agents operation safety
-* 3fefe08 add input, tools and output guardrails
-*   aec20fd (origin/dev, dev) Merge pull request #4 from salviosage/ft-evaluation
+*   cce0d66 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #9 from salviosage/dev
 |\  
-| * 7a7c09b (origin/ft-evaluation, ft-evaluation) chore: single app version source, record app_version, add check script
-| * b6d6166 add evaluations suites with cost tracking test
-| * ae4a7a6 add token usage implementation,evaluation and pricing configuration
+| * fe56449 (origin/dev, dev) add traces screenshot
+| * 96e2abf run experiment and inclusing reports
+| *   43c80e7 Merge pull request #8 from salviosage/ft-add-runtime-controls
+| |\  
+| | * c2cae26 (origin/ft-add-runtime-controls, ft-add-runtime-controls) add git logs and cleanup
+| * | e3eadd0 Merge pull request #7 from salviosage/ft-add-runtime-controls
+| |\| 
+| | * 31372e1 refactor and add the db user and sessions management
+| | * a7c352c bugs: close rubric gaps in redaction, output guard, failure rate and eval command
+| * | 122777b Merge pull request #6 from salviosage/ft-add-runtime-controls
+| |\| 
+| | * 62e1142 ft: finish monitoring tracing and reporting section, add mlflow as optional dependecy
+| | * af372fe add snadbox and human in the loop for agents operation safety
+| | * 3fefe08 add input, tools and output guardrails
+| |/  
+* | 78372b4 Merge pull request #5 from salviosage/dev
+|\| 
+| *   aec20fd Merge pull request #4 from salviosage/ft-evaluation
+| |\  
+| | * 7a7c09b (origin/ft-evaluation, ft-evaluation) chore: single app version source, record app_version, add check script
+| | * b6d6166 add evaluations suites with cost tracking test
+| | * ae4a7a6 add token usage implementation,evaluation and pricing configuration
+| |/  
+| *   48f10c8 Merge pull request #3 from salviosage/ft-build-agent
+| |\  
+| | * ce9e8e1 (origin/ft-build-agent, ft-build-agent) add tests for app and cli and traces files
+| | * b07073c add command to ask agent with logs and traces data logged
+| | * a614d91 refactor tools from notebooks
+| | * a9565ed add tests for the data and configurations files
+| | * e35388a add typed data-loading,  config and versioned prompt
+| |/  
+| *   40a7554 Merge pull request #2 from salviosage/configs-agents-and-tool-refactor
+| |\  
+| | * 63c97e7 (origin/configs-agents-and-tool-refactor, configs-agents-and-tool-refactor) structure project/ version prompt and packages
+| |/  
+| *   df7acb1 (ft-create-reproducible-project-01) Merge pull request #1 from salviosage/ft-create-reproducible-project-01
+| |\  
+| | * 46f7276 (origin/ft-create-reproducible-project-01) add iitial project structure and packages
+| |/  
+| * b140380 add prototype reviews
 |/  
-*   48f10c8 Merge pull request #3 from salviosage/ft-build-agent
-|\  
-| * ce9e8e1 (origin/ft-build-agent, ft-build-agent) add tests for app and cli and traces files
-| * b07073c add command to ask agent with logs and traces data logged
-| * a614d91 refactor tools from notebooks
-| * a9565ed add tests for the data and configurations files
-| * e35388a add typed data-loading,  config and versioned prompt
-|/  
-*   40a7554 Merge pull request #2 from salviosage/configs-agents-and-tool-refactor
-|\  
-| * 63c97e7 (origin/configs-agents-and-tool-refactor, configs-agents-and-tool-refactor) structure project/ version prompt and packages
-|/  
-*   df7acb1 (ft-create-reproducible-project-01) Merge pull request #1 from salviosage/ft-create-reproducible-project-01
-|\  
-| * 46f7276 (origin/ft-create-reproducible-project-01) add iitial project structure and packages
-|/  
-* b140380 add prototype reviews
-* 8d302b3 (origin/main, origin/HEAD, main) initial project files
+* 8d302b3 initial project files
 * ed408cb Initial commit
