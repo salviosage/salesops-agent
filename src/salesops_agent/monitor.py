@@ -95,6 +95,9 @@ class RunRecord:
     run_id: str
     timestamp: str
     task_id: str | None
+    user_id: str
+    session_id: str
+    thread_id: str
     resumed_from: str | None
     input: str
     status: str  # success | blocked | pending_approval | rejected | error
@@ -116,14 +119,20 @@ class RunRecord:
 
 RUN_FIELDS = [f.name for f in dataclasses.fields(RunRecord)]
 
+SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS runs (run_id TEXT PRIMARY KEY, {", ".join(RUN_FIELDS[1:])});
+CREATE TABLE IF NOT EXISTS tool_calls (run_id TEXT, seq INTEGER, tool TEXT, args TEXT, blocked INTEGER);
+CREATE TABLE IF NOT EXISTS guardrail_events (run_id TEXT, layer TEXT, reason TEXT);
+"""
 
-def load_run_records(db_path: Path) -> list[RunRecord]:
+
+def load_run_records(db_path: Path, run_id: str | None = None) -> list[RunRecord]:
     if not db_path.exists():
         return []
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
-        conn.executescript(SCHEMA)
-        rows = conn.execute("SELECT * FROM runs ORDER BY timestamp").fetchall()
+        where, params = ("WHERE run_id = ?", [run_id]) if run_id else ("", [])
+        rows = conn.execute(f"SELECT * FROM runs {where} ORDER BY timestamp", params).fetchall()
     return [
         RunRecord(**{**dict(r), "guardrail_events": json.loads(r["guardrail_events"]),
                      "tools_called": json.loads(r["tools_called"]), "hitl_requested": bool(r["hitl_requested"])})
@@ -149,21 +158,12 @@ class FileRunStore:
         trace_file.write_text(json.dumps(trace, indent=2, default=str))
 
 
-SCHEMA = f"""
-CREATE TABLE IF NOT EXISTS runs (run_id TEXT PRIMARY KEY, {", ".join(RUN_FIELDS[1:])});
-CREATE TABLE IF NOT EXISTS tool_calls (run_id TEXT, seq INTEGER, tool TEXT, args TEXT, blocked INTEGER);
-CREATE TABLE IF NOT EXISTS guardrail_events (run_id TEXT, layer TEXT, reason TEXT);
-"""
-
-
 class SqliteRunStore:
     def __init__(self, db_path: Path):
         self.db_path = db_path
 
     def save(self, run: dict, trace: dict) -> None:
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.db_path) as conn:
-            conn.executescript(SCHEMA)
             conn.execute(
                 f"INSERT INTO runs ({', '.join(RUN_FIELDS)}) VALUES ({', '.join('?' * len(RUN_FIELDS))})",
                 [json.dumps(run[f]) if isinstance(run[f], list) else run[f] for f in RUN_FIELDS],

@@ -106,4 +106,4 @@ def test_resume_reject(cfg, outbox):
 def test_resume_unknown_run(cfg):
     run = run_agent(resume_run_id="does-not-exist", approval="approve", cfg=cfg, model=FakeChatModel(messages=iter([])))
     assert run["status"] == "error"
-    assert "not waiting for approval" in run["error"]
+    assert "not found" in run["error"]

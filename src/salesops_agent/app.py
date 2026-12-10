@@ -10,15 +10,21 @@ from langgraph.types import Command
 
 from salesops_agent.agents import build_agent
 from salesops_agent.config import APP_VERSION, AppConfig, load_config, load_prompt
-from salesops_agent.guardrails import parse_blocked
+from salesops_agent.guardrails import current_turn, parse_blocked
 from salesops_agent.monitor import (
     RunRecord,
     RunStore,
     TraceRecorder,
+    load_run_records,
     make_store,
     redact,
 )
-from salesops_agent.sessions import connect, make_checkpointer, record_approval
+from salesops_agent.sessions import (
+    connect,
+    make_checkpointer,
+    record_approval,
+    thread_id_for,
+)
 from salesops_agent.tracing import external_trace
 
 
@@ -47,13 +53,19 @@ def _cost_usd(usage: dict, pricing: dict) -> float:
     return round(total, 6)
 
 
-def _pending_message(interrupts, thread_id: str) -> str:
+def _pending_message(interrupts) -> str:
     actions = interrupts[0].value["action_requests"]
     details = "\n".join(f"- {a['name']}: {json.dumps(a['args'], indent=2)}" for a in actions)
-    return (
-        f"Waiting for human approval:\n{details}\n\n"
-        f"Resume with: salesops-agent resume {thread_id} --approval approve|reject"
-    )
+    return f"Waiting for human approval:\n{details}"
+
+
+def _resume_thread(cfg: AppConfig, run_id: str, user_id: str) -> str:
+    record = next(iter(load_run_records(cfg.storage.db_path, run_id)), None)
+    if record is None:
+        raise ValueError(f"Run {run_id} not found")
+    if record.user_id != user_id:
+        raise PermissionError(f"Run {run_id} belongs to another user")
+    return record.thread_id
 
 
 def run_agent(
@@ -61,6 +73,8 @@ def run_agent(
     *,
     approval: str | None = None,
     resume_run_id: str | None = None,
+    user_id: str = "local",
+    session_id: str | None = None,
     task_id: str | None = None,
     cfg: AppConfig | None = None,
     model=None,
@@ -69,7 +83,7 @@ def run_agent(
     cfg = cfg or load_config()
     store = store or make_store(cfg)
     with external_trace(cfg) as tag_trace:
-        record, trace = _execute(question, approval, resume_run_id, task_id, cfg, model)
+        record, trace = _execute(question, approval, resume_run_id, user_id, session_id, task_id, cfg, model)
         tag_trace(record)
 
     run = dataclasses.asdict(record)
@@ -81,30 +95,36 @@ def run_agent(
     return run
 
 
-def _execute(question, approval, resume_run_id, task_id, cfg: AppConfig, model) -> tuple[RunRecord, dict]:
+def _execute(
+    question, approval, resume_run_id, user_id, session_id, task_id, cfg: AppConfig, model
+) -> tuple[RunRecord, dict]:
     prompt = load_prompt(cfg.prompt.path)
     run_id = uuid.uuid4()
+    session_id = session_id or str(run_id)
 
     answer, error, messages = "", None, []
     hitl_requested, pending = False, False
     usage = UsageMetadataCallbackHandler()
     recorder = TraceRecorder()
-    thread_id = resume_run_id or str(run_id)
-    config = {
-        "configurable": {"thread_id": thread_id},
-        "tags": [f"app:{APP_VERSION}", f"prompt:{prompt.ref}", f"config:{cfg.fingerprint}"],
-        "metadata": {"task_id": task_id},
-        "callbacks": [usage, recorder],
-    }
+    thread_id = thread_id_for(user_id, session_id)
     conn = connect(cfg.storage.db_path)
     start = time.perf_counter()
     try:
+        if resume_run_id:
+            thread_id = _resume_thread(cfg, resume_run_id, user_id)
+            session_id = thread_id.split(":", 1)[-1]
+        config = {
+            "configurable": {"thread_id": thread_id},
+            "tags": [f"app:{APP_VERSION}", f"prompt:{prompt.ref}", f"config:{cfg.fingerprint}"],
+            "metadata": {"task_id": task_id, "user_id": user_id, "session_id": session_id},
+            "callbacks": [usage, recorder],
+        }
         agent = build_agent(cfg, model=model, checkpointer=make_checkpointer(conn), approvals_db=conn)
         if resume_run_id:
             state = agent.get_state(config)
             if not state.interrupts:
                 raise ValueError(f"Run {resume_run_id} is not waiting for approval")
-            question = state.values["messages"][0].text
+            question = current_turn(state.values["messages"])[0].text
             result = {"__interrupt__": state.interrupts, "messages": state.values["messages"]}
         else:
             result = agent.invoke({"messages": [{"role": "user", "content": question}]}, {**config, "run_id": run_id})
@@ -124,11 +144,11 @@ def _execute(question, approval, resume_run_id, task_id, cfg: AppConfig, model) 
                 decision["message"] = "A human reviewer rejected this action. Do not retry it; tell the user it was not done."
             result = agent.invoke(Command(resume={"decisions": [decision] * len(actions)}), config)
 
-        messages = result["messages"]
+        messages = current_turn(result["messages"])
         answer = messages[-1].text
         if result.get("__interrupt__"):
             pending = True
-            answer = _pending_message(result["__interrupt__"], thread_id)
+            answer = _pending_message(result["__interrupt__"])
     except Exception as e:  # noqa: BLE001 - failed runs must still be logged
         error = f"{type(e).__name__}: {e}"
     finally:
@@ -163,6 +183,9 @@ def _execute(question, approval, resume_run_id, task_id, cfg: AppConfig, model) 
         run_id=str(run_id),
         timestamp=datetime.now(UTC).isoformat(),
         task_id=task_id,
+        user_id=user_id,
+        session_id=session_id,
+        thread_id=thread_id,
         resumed_from=resume_run_id,
         input=question or "",
         status=status,
