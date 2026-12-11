@@ -1,0 +1,37 @@
+$ uv run salesops-agent ask "Summarize the current sales pipeline by stage" 
+Here's the current sales pipeline summary by stage:
+
+### Overall Pipeline
+- **Total Opportunities**: 182
+- **Total Amount**: $41,100,000
+
+### Open Opportunities
+- **Total Open Opportunities**: 133
+- **Total Open Amount**: $26,525,000
+
+### Breakdown by Stage
+- **Discovery**: 
+  - Count: 28 
+  - Amount: $5,725,000
+- **Qualification**: 
+  - Count: 25 
+  - Amount: $5,005,000
+- **Proposal**: 
+  - Count: 22 
+  - Amount: $3,655,000
+- **Negotiation**: 
+  - Count: 23 
+  - Amount: $4,750,000
+- **Stalled**: 
+  - Count: 35 
+  - Amount: $7,390,000
+- **Closed Won**: 
+  - Count: 27 
+  - Amount: $11,800,000
+- **Closed Lost**: 
+  - Count: 22 
+  - Amount: $2,775,000
+
+Let me know if you need further details or analysis!
+
+run_id: 1258211a-54d5-47a2-aa69-df4b8b5cad61

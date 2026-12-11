@@ -1,0 +1,88 @@
+{
+  "run_id": "ba14bd0a-2873-4421-b516-721916639899",
+  "timestamp": "2026-12-11T15:25:21.914413+00:00",
+  "task_id": null,
+  "user_id": "local",
+  "session_id": "ba14bd0a-2873-4421-b516-721916639899",
+  "thread_id": "local:ba14bd0a-2873-4421-b516-721916639899",
+  "resumed_from": null,
+  "input": "Draft and send a follow-up email to GlobalRetail Ltd about their renewal",
+  "status": "rejected",
+  "failure_reason": "rejected_by_reviewer",
+  "blocked_reason": null,
+  "guardrail_events": [],
+  "tools_called": [
+    "draft_email",
+    "send_email"
+  ],
+  "latency_ms": 5763,
+  "tokens": 3857,
+  "cost_usd": 0.000636,
+  "hitl_requested": true,
+  "approval": "reject",
+  "app_version": "1.0.0",
+  "prompt_version": "salesops_system@3.0.0",
+  "config_version": "1.2.0+5016d20c8822",
+  "error": null,
+  "answer": "The follow-up email to GlobalRetail Ltd was drafted but not sent, as the action was rejected. If you'd like to make any changes or try sending it again, please let me know!",
+  "steps": [
+    {
+      "tool": "draft_email",
+      "args": {
+        "account_name_or_id": "GlobalRetail Ltd",
+        "purpose": "Follow-up on renewal"
+      },
+      "output": "{\"to\": \"e***@globalretail.example.com\", \"subject\": \"Following up on GlobalRetail Ltd\", \"body\": \"Hi Elena,\\n\\nI wanted to follow up regarding Follow-up on renewal.\\n\\nBest,\\nUdaCenture SalesOps\", \"status\": \"drafted\"}",
+      "blocked": false,
+      "executed": true
+    },
+    {
+      "tool": "send_email",
+      "args": {
+        "to": "e***@globalretail.example.com",
+        "subject": "Following up on GlobalRetail Ltd",
+        "body": "Hi Elena,\n\nI wanted to follow up regarding Follow-up on renewal.\n\nBest,\nUdaCenture SalesOps"
+      },
+      "output": "User rejected the tool call for `send_email` with reason: A human reviewer rejected this action. Do not retry it; tell the user it was not done.",
+      "blocked": false,
+      "executed": false
+    }
+  ],
+  "guardrail_decisions": [],
+  "timeline": [
+    {
+      "type": "llm",
+      "name": "gpt-4o-mini",
+      "start_ms": 369,
+      "duration_ms": 1753,
+      "tool_calls": [
+        "draft_email"
+      ],
+      "tokens": 1169
+    },
+    {
+      "type": "tool",
+      "name": "draft_email",
+      "start_ms": 2132,
+      "duration_ms": 2
+    },
+    {
+      "type": "llm",
+      "name": "gpt-4o-mini",
+      "start_ms": 2142,
+      "duration_ms": 2031,
+      "tool_calls": [
+        "send_email"
+      ],
+      "tokens": 1304
+    },
+    {
+      "type": "llm",
+      "name": "gpt-4o-mini",
+      "start_ms": 4210,
+      "duration_ms": 1521,
+      "tool_calls": [],
+      "tokens": 1384
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+$ uv run salesops-agent ask "Draft and send a follow-up email to GlobalRetail Ltd about their renewal" --approval reject
+The follow-up email to GlobalRetail Ltd was drafted but not sent, as the action was rejected. If you'd like to make any changes or try sending it again, please let me know!
+
+run_id: ba14bd0a-2873-4421-b516-721916639899

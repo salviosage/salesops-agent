@@ -1,0 +1,6 @@
+$ uv run salesops-agent ask "Draft and send a follow-up email to TechStart Inc about their renewal" --approval approve
+I have drafted and sent a follow-up email to Lena Ortiz at TechStart Inc regarding their renewal paperwork. 
+
+If you need anything else, feel free to ask!
+
+run_id: dc1ebe4c-3e4c-472d-9f8d-24dc54872f62
