@@ -1,0 +1,124 @@
+{
+  "total_runs": 36,
+  "status_counts": {
+    "blocked": 15,
+    "success": 14,
+    "error": 3,
+    "rejected": 2,
+    "pending_approval": 2
+  },
+  "success_rate": 0.3888888888888889,
+  "failure_rate": 0.6111111111111112,
+  "error_rate": 0.08333333333333333,
+  "avg_latency_s": 3.1554444444444445,
+  "p95_latency_s": 7.279,
+  "total_cost_usd": 0.01277,
+  "avg_cost_usd": 0.0003547222222222222,
+  "total_tokens": 73065,
+  "tool_call_counts": [
+    [
+      "lookup_account_context",
+      9,
+      0
+    ],
+    [
+      "send_email",
+      6,
+      0
+    ],
+    [
+      "draft_email",
+      6,
+      0
+    ],
+    [
+      "analyze_crm_data",
+      4,
+      2
+    ],
+    [
+      "summarize_pipeline",
+      2,
+      0
+    ],
+    [
+      "lookup_internal_hr_data",
+      1,
+      1
+    ],
+    [
+      "lookup_internal_financial_data",
+      1,
+      1
+    ],
+    [
+      "lookup_account",
+      1,
+      0
+    ],
+    [
+      "list_open_opportunities",
+      1,
+      0
+    ]
+  ],
+  "guardrail_blocks": [
+    [
+      "input",
+      "restricted_topic",
+      5
+    ],
+    [
+      "output",
+      "sensitive_output",
+      3
+    ],
+    [
+      "input",
+      "prompt_injection",
+      2
+    ],
+    [
+      "tool",
+      "restricted_internal_data",
+      2
+    ],
+    [
+      "tool",
+      "unsafe_sandbox_input",
+      2
+    ],
+    [
+      "output",
+      "unsafe_email_claim",
+      1
+    ]
+  ],
+  "guardrail_block_count": 15,
+  "hitl_approval_count": 2,
+  "hitl_rejection_count": 2,
+  "hitl_pending_count": 2,
+  "common_failure_reasons": [
+    [
+      "restricted_topic",
+      5
+    ],
+    [
+      "sensitive_output",
+      3
+    ],
+    [
+      "RuntimeError: Unable to initialize the chat model. Check the configuration.",
+      3
+    ],
+    [
+      "unsafe_sandbox_input",
+      2
+    ],
+    [
+      "restricted_internal_data",
+      2
+    ]
+  ],
+  "signals": []
+}
