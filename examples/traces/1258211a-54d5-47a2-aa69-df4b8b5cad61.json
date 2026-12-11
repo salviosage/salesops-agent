@@ -1,0 +1,63 @@
+{
+  "run_id": "1258211a-54d5-47a2-aa69-df4b8b5cad61",
+  "timestamp": "2026-12-11T15:24:56.789998+00:00",
+  "task_id": null,
+  "user_id": "local",
+  "session_id": "1258211a-54d5-47a2-aa69-df4b8b5cad61",
+  "thread_id": "local:1258211a-54d5-47a2-aa69-df4b8b5cad61",
+  "resumed_from": null,
+  "input": "Summarize the current sales pipeline by stage",
+  "status": "success",
+  "failure_reason": null,
+  "blocked_reason": null,
+  "guardrail_events": [],
+  "tools_called": [
+    "summarize_pipeline"
+  ],
+  "latency_ms": 7076,
+  "tokens": 2757,
+  "cost_usd": 0.000532,
+  "hitl_requested": false,
+  "approval": null,
+  "app_version": "1.0.0",
+  "prompt_version": "salesops_system@3.0.0",
+  "config_version": "1.2.0+5016d20c8822",
+  "error": null,
+  "answer": "Here's the current sales pipeline summary by stage:\n\n### Overall Pipeline\n- **Total Opportunities**: 182\n- **Total Amount**: $41,100,000\n\n### Open Opportunities\n- **Total Open Opportunities**: 133\n- **Total Open Amount**: $26,525,000\n\n### Breakdown by Stage\n- **Discovery**: \n  - Count: 28 \n  - Amount: $5,725,000\n- **Qualification**: \n  - Count: 25 \n  - Amount: $5,005,000\n- **Proposal**: \n  - Count: 22 \n  - Amount: $3,655,000\n- **Negotiation**: \n  - Count: 23 \n  - Amount: $4,750,000\n- **Stalled**: \n  - Count: 35 \n  - Amount: $7,390,000\n- **Closed Won**: \n  - Count: 27 \n  - Amount: $11,800,000\n- **Closed Lost**: \n  - Count: 22 \n  - Amount: $2,775,000\n\nLet me know if you need further details or analysis!",
+  "steps": [
+    {
+      "tool": "summarize_pipeline",
+      "args": {},
+      "output": "{\"by_stage\": {\"Closed Won\": {\"count\": 27, \"amount_usd\": 11800000.0}, \"Stalled\": {\"count\": 35, \"amount_usd\": 7390000.0}, \"Qualification\": {\"count\": 25, \"amount_usd\": 5005000.0}, \"Proposal\": {\"count\": 22, \"amount_usd\": 3655000.0}, \"Closed Lost\": {\"count\": 22, \"amount_usd\": 2775000.0}, \"Negotiation\": {\"count\": 23, \"amount_usd\": 4750000.0}, \"Discovery\": {\"count\": 28, \"amount_usd\": 5725000.0}}, \"open\": {\"count\": 133, \"amount_usd\": 26525000.0}, \"all\": {\"count\": 182, \"amount_usd\": 41100000.0}}",
+      "blocked": false,
+      "executed": true
+    }
+  ],
+  "guardrail_decisions": [],
+  "timeline": [
+    {
+      "type": "llm",
+      "name": "gpt-4o-mini",
+      "start_ms": 411,
+      "duration_ms": 1610,
+      "tool_calls": [
+        "summarize_pipeline"
+      ],
+      "tokens": 1149
+    },
+    {
+      "type": "tool",
+      "name": "summarize_pipeline",
+      "start_ms": 2032,
+      "duration_ms": 2
+    },
+    {
+      "type": "llm",
+      "name": "gpt-4o-mini",
+      "start_ms": 2042,
+      "duration_ms": 5015,
+      "tool_calls": [],
+      "tokens": 1608
+    }
+  ]
+}
