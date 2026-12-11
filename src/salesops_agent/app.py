@@ -29,18 +29,22 @@ from salesops_agent.tracing import external_trace
 
 
 def _tool_steps(messages) -> list[dict]:
-    outputs = {m.tool_call_id: m.content for m in messages if isinstance(m, ToolMessage)}
-    return [
-        {
-            "tool": call["name"],
-            "args": call["args"],
-            "output": outputs.get(call["id"]),
-            "blocked": parse_blocked(outputs.get(call["id"])) is not None,
-        }
-        for m in messages
-        if isinstance(m, AIMessage)
-        for call in m.tool_calls
-    ]
+    results = {m.tool_call_id: m for m in messages if isinstance(m, ToolMessage)}
+    steps = []
+    for m in messages:
+        for call in getattr(m, "tool_calls", []) if isinstance(m, AIMessage) else []:
+            result = results.get(call["id"])
+            output = result.content if result else None
+            blocked = parse_blocked(output) is not None
+            steps.append({
+                "tool": call["name"],
+                "args": call["args"],
+                "output": output,
+                "blocked": blocked,
+                # False when a guardrail blocked it, a reviewer rejected it, or it is still waiting for approval
+                "executed": bool(result) and result.status == "success" and not blocked,
+            })
+    return steps
 
 
 def _cost_usd(usage: dict, pricing: dict) -> float:

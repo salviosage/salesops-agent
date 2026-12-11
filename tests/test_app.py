@@ -17,7 +17,7 @@ def test_run_agent_logs_and_traces(cfg, tmp_path):
     assert run["status"] == "success"
     assert run["answer"] == "Pipeline summarized."
     assert run["tools_called"] == ["summarize_pipeline"]
-    assert run["prompt_version"] == "salesops_system@2.0.0"
+    assert run["prompt_version"] == "salesops_system@3.0.0"
     assert run["app_version"] == APP_VERSION
 
     logged = json.loads((tmp_path / "logs" / "runs.jsonl").read_text().splitlines()[-1])

@@ -41,7 +41,9 @@ def test_open_opportunities_exclude_closed(tools):
 
 def test_pipeline_counts_all_opportunities(tools, crm):
     summary = tools["summarize_pipeline"].invoke({})
-    assert sum(s["count"] for s in summary.values()) == len(crm.opportunities)
+    assert sum(s["count"] for s in summary["by_stage"].values()) == len(crm.opportunities)
+    assert summary["all"]["count"] == len(crm.opportunities)
+    assert summary["open"]["count"] == len([o for o in crm.opportunities if o.stage not in CLOSED_STAGES])
 
 
 def test_draft_then_send_email(tools, tmp_path):

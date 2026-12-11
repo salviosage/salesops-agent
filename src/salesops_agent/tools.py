@@ -111,12 +111,20 @@ def make_tools(crm: CRMData, outbox_path: Path, timeout: float = 2.0, max_rows: 
 
     @tool
     def summarize_pipeline() -> dict:
-        """Summarize opportunity count and amount by stage."""
-        summary = defaultdict(lambda: {"count": 0, "amount_usd": 0.0})
+        """Opportunity count and amount by stage, plus open and overall totals."""
+        by_stage = defaultdict(lambda: {"count": 0, "amount_usd": 0.0})
         for opp in crm.opportunities:
-            summary[opp.stage]["count"] += 1
-            summary[opp.stage]["amount_usd"] += opp.amount_usd
-        return dict(summary)
+            by_stage[opp.stage]["count"] += 1
+            by_stage[opp.stage]["amount_usd"] += opp.amount_usd
+
+        def total(opps):
+            return {"count": len(opps), "amount_usd": sum(o.amount_usd for o in opps)}
+
+        return {
+            "by_stage": dict(by_stage),
+            "open": total([o for o in crm.opportunities if o.stage not in CLOSED_STAGES]),
+            "all": total(crm.opportunities),
+        }
 
     @tool(args_schema=DraftRequest)
     def draft_email(account_name_or_id: str, purpose: str) -> dict:
