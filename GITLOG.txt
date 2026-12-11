@@ -1,4 +1,9 @@
-*   cce0d66 (HEAD -> main, origin/main, origin/HEAD) Merge pull request #9 from salviosage/dev
+* 137318d (HEAD -> main, tag: v1.0.0) add generated reports files
+* 65a48fd add traces and logs examples
+* 7f84ee9 ad evidence script
+* a9ec9a6 add v3 prompt; simplify evidence script
+* 3e9bc89 (origin/main, origin/HEAD) add all logs
+*   cce0d66 Merge pull request #9 from salviosage/dev
 |\  
 | * fe56449 (origin/dev, dev) add traces screenshot
 | * 96e2abf run experiment and inclusing reports
