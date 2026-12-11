@@ -107,3 +107,12 @@ def test_resume_unknown_run(cfg):
     run = run_agent(resume_run_id="does-not-exist", approval="approve", cfg=cfg, model=FakeChatModel(messages=iter([])))
     assert run["status"] == "error"
     assert "not found" in run["error"]
+
+
+def test_trace_marks_whether_send_email_executed(cfg, outbox):
+    approved = run_agent("Send the renewal email", approval="approve", cfg=cfg, model=send_then("Sent."))
+    rejected = run_agent("Send the renewal email", approval="reject", cfg=cfg, model=send_then("Not sent."))
+    for run, executed in [(approved, True), (rejected, False)]:
+        trace = json.loads((cfg.tracing.trace_dir / f"{run['run_id']}.json").read_text())
+        assert trace["approval"] == run["approval"]
+        assert [s["executed"] for s in trace["steps"] if s["tool"] == "send_email"] == [executed]

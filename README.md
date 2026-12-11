@@ -2,6 +2,9 @@
 
 A SalesOps assistant over mock CRM data (accounts, pipeline, renewals, tickets, usage, follow-up emails), refactored from the `project_starter.ipynb` prototype into a packaged project with guardrails, a read-only analysis sandbox, human approval for emails, evaluation, logging, tracing and monitoring. Built on LangChain `create_agent`, LangGraph and SQLite.
 
+**Quick start:** `uv sync --extra mlflow && cp .env.example .env && uv run salesops-agent init-db` (add your API key to `.env`), then
+`uv run salesops-agent ask "Summarize the current sales pipeline by stage"`
+
 ## Prototype Review
 
 The notebook demonstrates the intended SalesOps workflow, but it is not a reproducible or controlled agentic application:
@@ -60,7 +63,7 @@ Code lives in `src/salesops_agent/`: `agents`, `tools`, `guardrails`, `sandbox`,
 ## Versioned Components
 
 - App version: `pyproject.toml` (git tag per milestone)
-- Prompt: `prompts/system_prompt_v2.md` (v1 kept for history) with `id` + `version` front-matter
+- Prompt: `prompts/system_prompt_v3.md` (earlier versions kept for history) with `id` + `version` front-matter
 - Config: `config.yaml` with `config_version` (+ a file hash)
 - Tool and data schemas: pydantic models in `tools.py` and `models/`
 
@@ -107,6 +110,20 @@ HR and financial tools are never given to the agent; restricted output is replac
 ![MLflow traces](docs/mlflow_traces.png)
 
 ![MLflow traces](docs/mlflow_trace.png)
+
+## Evidence
+
+`examples/` holds real, redacted output from the documented commands, produced by `./scripts/capture_evidence.sh` (not written by hand):
+
+| File | Shows |
+|---|---|
+| `ask.txt` | `ask` with a normal question: the terminal answer and run id |
+| `email_approve.txt`, `email_reject.txt` | the same email request with `--approval approve` and `--approval reject` |
+| `logs/runs.jsonl` | the three log lines (status, tools, approval, failure reason, latency, cost, versions) |
+| `traces/<run_id>.json` | the three traces; each tool step has `executed: true/false`, so the rejected `send_email` shows as not executed |
+| `outbox_before.json`, `outbox_after_approve.json`, `outbox_after_reject.json` | the outbox gains one message on approve and none on reject |
+
+Normal runs write to `logs/` and `traces/` locally (ignored by git).
 
 ## Monitoring Report
 
